@@ -78,7 +78,13 @@ func tableConcat(L *LState) int {
 			L.Push(sep)
 		}
 	}
-	L.Push(stringConcat(L, L.GetTop()-retbottom, L.reg.Top()-1))
+	ret := stringConcat(L, L.GetTop()-retbottom, L.reg.Top()-1)
+	// stringConcat returns a lone element as it is, but table.concat must
+	// always return a string, so a single number has to be converted.
+	if _, ok := ret.(LString); !ok {
+		ret = LString(LVAsString(ret))
+	}
+	L.Push(ret)
 	return 1
 }
 

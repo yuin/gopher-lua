@@ -35,3 +35,12 @@ for k, v in pairs(a) do
     error("unexpected key:" .. tostring(k))
   end
 end
+
+-- table.concat always returns a string, even for a single number
+assert(table.concat({1}) == "1")
+assert(type(table.concat({1})) == "string")
+assert(table.concat({1.5}) == "1.5")
+assert(table.concat({"a"}) == "a")
+assert(table.concat({1, 2, 3}, ",", 2, 2) == "2")
+assert(type(table.concat({1, 2, 3}, ",", 2, 2)) == "string")
+assert(table.concat({1, 2, 3}, ",") == "1,2,3")
