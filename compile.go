@@ -1082,8 +1082,9 @@ const switchValueName = "(switch value)"
 //
 // as: evaluate v once into a hidden local, test the case expressions in order
 // (each hit jumps to its body), then lay the bodies out one after another so
-// that a body that does not 'break' falls into the next one. 'else' is only
-// reachable when no case matched, never by falling off the last case.
+// that a body that does not 'break' falls into the next one. The 'else' body
+// comes last: it runs when no case matched, and also when the last case ends
+// without a 'break' (it falls through into 'else' like any other body).
 func compileSwitchStmt(context *funcContext, stmt *ast.SwitchStmt) { // {{{
 	code := context.Code
 	endlabel := context.NewLabel()
@@ -1119,9 +1120,6 @@ func compileSwitchStmt(context *funcContext, stmt *ast.SwitchStmt) { // {{{
 		compileBlock(context, c.Stmts)
 	}
 
-	if len(stmt.Else) > 0 {
-		code.AddASbx(OP_JMP, 0, endlabel, eline(stmt))
-	}
 	context.SetLabelPc(elselabel, code.LastPC())
 	compileBlock(context, stmt.Else)
 

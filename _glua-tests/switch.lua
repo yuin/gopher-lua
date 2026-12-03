@@ -29,7 +29,7 @@ assert(run("c") == "BC,D")
 assert(run("d") == "D")
 assert(run("zzz") == "other")
 
--- else is never reached by falling off the last case
+-- the last case falls through into else, unless it breaks
 local function last(v)
   local out = {}
   switch v do
@@ -39,9 +39,22 @@ local function last(v)
   end
   return table.concat(out, ",")
 end
-assert(last(1) == "one,two")
-assert(last(2) == "two")
+assert(last(1) == "one,two,else")
+assert(last(2) == "two,else")
 assert(last(3) == "else")
+
+local function last_break(v)
+  local out = {}
+  switch v do
+    case 1 then out[#out + 1] = "one"
+    case 2 then out[#out + 1] = "two"; break
+    else out[#out + 1] = "else"
+  end
+  return table.concat(out, ",")
+end
+assert(last_break(1) == "one,two")
+assert(last_break(2) == "two")
+assert(last_break(3) == "else")
 
 -- the value is evaluated exactly once
 do
@@ -76,6 +89,45 @@ do
   end
   assert(x == 0)
   switch 5 do end
+end
+
+-- __eq is honored when a case and the value are both tables
+do
+  local mt = {__eq = function(a, b) return a.id == b.id end}
+  local function obj(id) return setmetatable({id = id}, mt) end
+  local hit = "none"
+
+  switch obj(2) do
+    case obj(1) then hit = "one"; break
+    case obj(2) then hit = "two"; break
+    else hit = "else"
+  end
+  assert(hit == "two")
+
+  hit = "none"
+  switch obj(9) do
+    case obj(1), obj(2) then hit = "small"; break
+    else hit = "else"
+  end
+  assert(hit == "else")
+
+  -- a table without __eq only matches itself
+  local t = {}
+  hit = "none"
+  switch t do
+    case {} then hit = "other table"; break
+    case t then hit = "same table"; break
+  end
+  assert(hit == "same table")
+
+  -- a constant never matches a table, even one that has __eq
+  hit = "none"
+  switch obj(1) do
+    case 1 then hit = "number"; break
+    case "1" then hit = "string"; break
+    else hit = "else"
+  end
+  assert(hit == "else")
 end
 
 -- plain equality, no coercion
