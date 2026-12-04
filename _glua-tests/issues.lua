@@ -490,3 +490,46 @@ function test()
   assert(b == nil)
 end
 test()
+
+-- and/or assigned to an existing local: the operand that ends the expression is its value
+function test()
+  local function f() return nil end
+  local function no() return false end
+  local function yes() return "yes" end
+  local x = "old"
+  x = f() and 1
+  assert(x == nil, "x = f() and 1 with f() nil")
+  x = "old"
+  x = no() and 1
+  assert(x == false, "x = no() and 1")
+  x = "old"
+  x = yes() and 1
+  assert(x == 1, "x = yes() and 1")
+  x = "old"
+  x = f() and 1 or 2
+  assert(x == 2, "x = f() and 1 or 2")
+  x = "old"
+  x = yes() or 1
+  assert(x == "yes", "x = yes() or 1")
+  x = "old"
+  x = no() or f()
+  assert(x == nil, "x = no() or f()")
+  local t = { v = false }
+  x = "old"
+  x = t.v and 1
+  assert(x == false, "x = t.v and 1")
+  x = "old"
+  x = t.missing and t.missing.y
+  assert(x == nil, "x = t.missing and t.missing.y")
+  -- a jump to the next operand must not write the target early
+  x = "kept"
+  x = (yes() or f()) and x
+  assert(x == "kept", "x = (yes() or f()) and x")
+  x = "kept"
+  x = (no() and f()) or x
+  assert(x == "kept", "x = (no() and f()) or x")
+  local y = 5
+  y = (f() and 1) or y
+  assert(y == 5, "y = (f() and 1) or y")
+end
+test()
