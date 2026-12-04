@@ -675,7 +675,7 @@ func newLState(options Options) *LState {
 		currentFrame: nil,
 		wrapped:      false,
 		uvcache:      nil,
-		hasErrorFunc: false,
+		catchBase:    0,
 		mainLoop:     mainLoop,
 		ctx:          nil,
 	}
@@ -733,9 +733,7 @@ func (ls *LState) closeAllUpvalues() { // +inline-start
 } // +inline-end
 
 func (ls *LState) raiseError(level int, format string, args ...interface{}) {
-	if !ls.hasErrorFunc {
-		ls.closeAllUpvalues()
-	}
+	ls.closeUpvalues(ls.catchBase)
 	message := format
 	if len(args) > 0 {
 		message = fmt.Sprintf(format, args...)
@@ -1735,9 +1733,7 @@ func (ls *LState) Error(lv LValue, level int) {
 	if str, ok := lv.(LString); ok {
 		ls.raiseError(level, string(str))
 	} else {
-		if !ls.hasErrorFunc {
-			ls.closeAllUpvalues()
-		}
+		ls.closeUpvalues(ls.catchBase)
 		ls.Push(lv)
 		ls.Panic(ls)
 	}
@@ -2032,14 +2028,16 @@ func (ls *LState) PCall(nargs, nret int, errfunc *LFunction) (err error) {
 	base := ls.reg.Top() - nargs - 1
 	oldpanic := ls.Panic
 	ls.Panic = panicWithoutTraceback
-	if errfunc != nil {
-		ls.hasErrorFunc = true
-	}
+	// an error this call catches unwinds the frames from base up: only their upvalues close
+	prevCatchBase := ls.catchBase
+	ls.catchBase = base + 1
 	defer func() {
 		ls.Panic = oldpanic
-		ls.hasErrorFunc = false
 		rcv := recover()
 		if rcv != nil {
+			// a Go panic (not raised through the VM) has closed nothing yet; the registers
+			// still hold the values, so close now, before an error handler runs above them
+			ls.closeUpvalues(base + 1)
 			if _, ok := rcv.(*ApiError); !ok {
 				err = newApiErrorS(ApiErrorPanic, fmt.Sprint(rcv))
 				if ls.Options.IncludeGoStackTrace {
@@ -2087,6 +2085,7 @@ func (ls *LState) PCall(nargs, nret int, errfunc *LFunction) (err error) {
 		if sp == 0 {
 			ls.currentFrame = nil
 		}
+		ls.catchBase = prevCatchBase
 	}()
 
 	ls.Call(nargs, nret)
