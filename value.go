@@ -191,10 +191,13 @@ type LState struct {
 	currentFrame *callFrame
 	wrapped      bool
 	uvcache      *Upvalue
-	hasErrorFunc bool
-	mainLoop     func(*LState, *callFrame)
-	ctx          context.Context
-	ctxCancelFn  context.CancelFunc
+	// catchBase is the first register the innermost protected call (PCall) unwinds when it
+	// catches an error: raising an error closes the open upvalues from there up, so the
+	// functions that keep running below keep theirs open. 0 outside any protected call.
+	catchBase   int
+	mainLoop    func(*LState, *callFrame)
+	ctx         context.Context
+	ctxCancelFn context.CancelFunc
 }
 
 func (ls *LState) String() string   { return fmt.Sprintf("thread: %p", ls) }
