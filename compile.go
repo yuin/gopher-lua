@@ -1668,10 +1668,15 @@ func compileLogicalOpExprAux(context *funcContext, reg int, expr ast.Expr, ec *e
 		}
 	} else {
 		reg += compileExpr(context, reg, expr, ecnone(0))
-		if !hasnextcond {
-			code.AddABC(OP_TEST, a, 0, 0^flip, sline(expr))
-		} else {
+		// When the jump ends the whole expression, the operand is its value and must reach the
+		// target register (TESTSET), also for "and" (x = f() and 1 left x unchanged when x is an
+		// existing local and f() is falsy). A jump to another operand carries no value, so it only
+		// tests: a TESTSET there would write the target before the expression is done
+		// (x = (f() or g()) and x).
+		if jumplabel == lb.e && sreg != a {
 			code.AddABC(OP_TESTSET, sreg, a, 0^flip, sline(expr))
+		} else {
+			code.AddABC(OP_TEST, a, 0, 0^flip, sline(expr))
 		}
 	}
 	code.AddASbx(OP_JMP, 0, jumplabel, sline(expr))
