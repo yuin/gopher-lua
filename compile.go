@@ -5,7 +5,7 @@ import (
 	"math"
 	"reflect"
 
-	"github.com/yuin/gopher-lua/ast"
+	"github.com/jimmykingss/gopher-lua/ast"
 )
 
 /* internal constants & structs  {{{ */
