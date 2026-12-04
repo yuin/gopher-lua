@@ -42,7 +42,7 @@ There are some benchmarks on the [wiki page](https://github.com/yuin/gopher-lua/
 ## Installation
 
 ```bash
-$ go get github.com/yuin/gopher-lua
+$ go get github.com/jimmykingss/gopher-lua
 ```
 
 ## Usage
@@ -56,7 +56,7 @@ Import a package.
 
 ```go
 import (
-    "github.com/yuin/gopher-lua"
+    "github.com/jimmykingss/gopher-lua"
 )
 ```
 
@@ -308,7 +308,7 @@ mymodule.go
 package mymodule
 
 import (
-    "github.com/yuin/gopher-lua"
+    "github.com/jimmykingss/gopher-lua"
 )
 
 func Loader(L *lua.LState) int {
@@ -338,7 +338,7 @@ package main
 
 import (
     "./mymodule"
-    "github.com/yuin/gopher-lua"
+    "github.com/jimmykingss/gopher-lua"
 )
 
 func main() {
@@ -808,7 +808,7 @@ end
 Lua has an interpreter called `lua` . GopherLua has an interpreter called `glua` .
 
 ```bash
-go get github.com/yuin/gopher-lua/cmd/glua
+go get github.com/jimmykingss/gopher-lua/cmd/glua
 ```
 
 `glua` has same options as `lua` .
