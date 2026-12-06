@@ -147,6 +147,41 @@ func TestLua(t *testing.T) {
 	testScriptDir(t, luaTests, "_lua5.1-tests")
 }
 
+func TestGenericForCallResultIndex(t *testing.T) {
+	s := `
+	local function q() return { { IND = "a|b" } } end
+	local out = {}
+	for field in ((q()[1].IND or "") .. "|"):gmatch("([^|]*)|") do out[#out + 1] = field end
+	if #out ~= 2 then
+		error("want 2 fields, got " .. #out)
+	end
+	if out[1] ~= "a" or out[2] ~= "b" then
+		error("want a, b, got " .. out[1] .. ", " .. out[2])
+	end
+`
+	L := NewState()
+	defer L.Close()
+	if err := L.DoString(s); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestGenericForIndexedCallIterator(t *testing.T) {
+	s := `
+	local function iters() return { ipairs } end
+	local sum = 0
+	for i, v in iters()[1]({10, 20}) do sum = sum + v end
+	if sum ~= 30 then
+		error("want 30, got " .. sum)
+	end
+`
+	L := NewState()
+	defer L.Close()
+	if err := L.DoString(s); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestMergingLoadNilBug2(t *testing.T) {
 	// there was a bug where the LOADNIL merging optimisation would merge LOADNILs that were the targets of
 	// JMP instructions, causing the JMP to jump to the wrong location and breaking the logic and resulting in

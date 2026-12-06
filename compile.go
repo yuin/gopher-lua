@@ -1724,7 +1724,7 @@ func compileFuncCallExpr(context *funcContext, reg int, expr *ast.FuncCallExpr, 
 		context.Code.AddABC(OP_MOVE, ec.reg, funcreg, 0, sline(expr))
 		return 1
 	}
-	if context.RegTop() > (funcreg+2+ec.varargopt) || ec.varargopt < -1 {
+	if ec.varargopt < -1 {
 		return 0
 	}
 	return ec.varargopt + 1
