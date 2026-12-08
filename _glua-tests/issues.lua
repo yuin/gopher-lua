@@ -490,3 +490,25 @@ function test()
   assert(b == nil)
 end
 test()
+
+-- issue #572
+-- `local f = function() end` must not see f in its own body; `local function f` must
+function test()
+  local x = "outer"
+  local x = function() return x end
+  assert(x() == "outer")
+
+  local never_defined = function() return type(never_defined) end
+  assert(never_defined() == "nil")
+
+  local function fact(n)
+    if n <= 1 then return 1 end
+    return n * fact(n - 1)
+  end
+  assert(fact(5) == 120)
+
+  local y = "outer"
+  local function y() return type(y) end
+  assert(y() == "function")
+end
+test()
