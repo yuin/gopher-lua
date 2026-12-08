@@ -1,8 +1,8 @@
 # GopherLua: VM and compiler for Lua in Go.
 
-[![PkgGoDev](https://pkg.go.dev/badge/github.com/yuin/gopher-lua.svg)](https://pkg.go.dev/github.com/yuin/gopher-lua) [![test](https://github.com/yuin/gopher-lua/workflows/test/badge.svg?branch=master&event=push)](https://github.com/yuin/gopher-lua/actions?query=workflow:test) [![Coverage Status](https://coveralls.io/repos/github/yuin/gopher-lua/badge.svg?branch=master)](https://coveralls.io/github/yuin/gopher-lua)
+[![PkgGoDev](https://pkg.go.dev/badge/github.com/yuin/gopher-lua.svg)](https://pkg.go.dev/github.com/yuin/gopher-lua) [![test](https://github.com/jimmykingss/gopher-lua/actions/workflows/test.yaml/badge.svg)](https://github.com/jimmykingss/gopher-lua/actions/workflows/test.yaml) [![Coverage Status](https://coveralls.io/repos/github/yuin/gopher-lua/badge.svg?branch=master)](https://coveralls.io/github/yuin/gopher-lua)
 
-GopherLua is a Lua5.1(+ `goto` statement in Lua5.2) VM and compiler written in Go. GopherLua has a same goal
+GopherLua is a Lua5.1(+ `goto` statement in Lua5.2, and `switch`/`continue` statements in this fork) VM and compiler written in Go. GopherLua has a same goal
 with Lua: **Be a scripting language with extensible semantics** . It provides
 Go APIs that allow you to easily embed a scripting language to your Go host
 programs.
@@ -42,7 +42,7 @@ There are some benchmarks on the [wiki page](https://github.com/yuin/gopher-lua/
 ## Installation
 
 ```bash
-$ go get github.com/yuin/gopher-lua
+$ go get github.com/jimmykingss/gopher-lua
 ```
 
 ## Usage
@@ -56,7 +56,7 @@ Import a package.
 
 ```go
 import (
-    "github.com/yuin/gopher-lua"
+    "github.com/jimmykingss/gopher-lua"
 )
 ```
 
@@ -308,7 +308,7 @@ mymodule.go
 package mymodule
 
 import (
-    "github.com/yuin/gopher-lua"
+    "github.com/jimmykingss/gopher-lua"
 )
 
 func Loader(L *lua.LState) int {
@@ -338,7 +338,7 @@ package main
 
 import (
     "./mymodule"
-    "github.com/yuin/gopher-lua"
+    "github.com/jimmykingss/gopher-lua"
 )
 
 func main() {
@@ -778,13 +778,37 @@ func main() {
 - GopherLua has a function to set an environment variable : `os.setenv(name, value)`
 - GopherLua support `goto` and `::label::` statement in Lua5.2.
     - `goto` is a keyword and not a valid variable name.
+- This fork adds `switch` and `continue`.
+    - `switch`, `case` and `continue` are keywords and not valid variable names.
+    - `continue` jumps to the next iteration of the innermost enclosing loop (`while`, `repeat`, numeric and generic `for`). In a `repeat ... until` loop it must not skip the declaration of a local variable that the `until` condition can see.
+    - `switch` evaluates its value once and compares it with each `case` expression in order using `==`. A `case` takes a comma separated list of expressions. A body that does not end with `break` falls through into the next body. `else` runs when no case matched, and also when the last case ends without a `break` (it falls through into `else`). Each body is its own scope, and `break` leaves the switch (to leave an enclosing loop from inside a switch, use `goto`).
+
+```lua
+switch value do
+    case "a" then
+        doA()
+        break          -- leaves the switch
+    case "b", "c" then
+        doBC()         -- no break: falls through into the next case
+    case "d" then
+        doD()
+        break
+    else
+        other()        -- runs when no case matched (or when the last case falls through)
+end
+
+for i = 1, 10 do
+    if i % 2 == 0 then continue end
+    print(i)
+end
+```
 
 ## Standalone interpreter
 
 Lua has an interpreter called `lua` . GopherLua has an interpreter called `glua` .
 
 ```bash
-go get github.com/yuin/gopher-lua/cmd/glua
+go get github.com/jimmykingss/gopher-lua/cmd/glua
 ```
 
 `glua` has same options as `lua` .

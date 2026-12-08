@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yuin/gopher-lua/parse"
+	"github.com/jimmykingss/gopher-lua/parse"
 )
 
 const maxMemory = 40
@@ -24,6 +24,7 @@ var gluaTests []string = []string{
 	"math.lua",
 	"strings.lua",
 	"goto.lua",
+	"switch.lua",
 }
 
 var luaTests []string = []string{

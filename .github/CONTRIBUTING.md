@@ -26,9 +26,9 @@ Our workflow is based on the [github-flow](https://guides.github.com/introductio
 
 4. Pull new changes from the upstream.
     ```bash
-    git checkout master
+    git checkout main
     git fetch upstream
-    git merge upstream/master
+    git merge upstream/main
     ```
 
 5. Create a feature branch
