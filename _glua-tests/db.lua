@@ -84,3 +84,14 @@ assert(not ok and string.find(msg, "level out of range"))
 
 assert(debug.getinfo(100) == nil)
 assert(debug.getinfo(1, "a") == nil)
+
+local function checkLocalScope()
+  do
+    local expired = "old"
+  end
+  local current = "new"
+  local name, value = debug.getlocal(1, 1)
+  assert(name == "current", "expected current local, got " .. tostring(name))
+  assert(value == "new")
+end
+checkLocalScope()
