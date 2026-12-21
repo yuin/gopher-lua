@@ -82,6 +82,41 @@ func strChar(L *LState) int {
 	return 1
 }
 
+func patternStop(L *LState) <-chan struct{} {
+	if L.ctx == nil {
+		return nil
+	}
+	return L.ctx.Done()
+}
+
+func checkContext(L *LState) {
+	if L.ctx == nil {
+		return
+	}
+	select {
+	case <-L.ctx.Done():
+		if err := L.ctx.Err(); err != nil {
+			L.RaiseError(err.Error())
+		}
+	default:
+	}
+}
+
+func findPattern(L *LState, pattern string, src []byte, offset, limit int) []*pm.MatchData {
+	mds, err := pm.FindWithStop(pattern, src, offset, limit, patternStop(L))
+	if err != nil {
+		if err == pm.ErrStopped && L.ctx != nil {
+			if cerr := L.ctx.Err(); cerr != nil {
+				L.RaiseError(cerr.Error())
+				return nil
+			}
+		}
+		L.RaiseError(err.Error())
+		return nil
+	}
+	return mds
+}
+
 func strDump(L *LState) int {
 	L.RaiseError("GopherLua does not support the string.dump")
 	return 0
@@ -112,10 +147,7 @@ func strFind(L *LState) int {
 		return 2
 	}
 
-	mds, err := pm.Find(pattern, unsafeFastStringToReadOnlyBytes(str), init, 1)
-	if err != nil {
-		L.RaiseError(err.Error())
-	}
+	mds := findPattern(L, pattern, unsafeFastStringToReadOnlyBytes(str), init, 1)
 	if len(mds) == 0 {
 		L.Push(LNil)
 		return 1
@@ -152,10 +184,7 @@ func strGsub(L *LState) int {
 	repl := L.CheckAny(3)
 	limit := L.OptInt(4, -1)
 
-	mds, err := pm.Find(pat, unsafeFastStringToReadOnlyBytes(str), 0, limit)
-	if err != nil {
-		L.RaiseError(err.Error())
-	}
+	mds := findPattern(L, pat, unsafeFastStringToReadOnlyBytes(str), 0, limit)
 	if len(mds) == 0 {
 		L.SetTop(1)
 		L.Push(LNumber(0))
@@ -200,22 +229,21 @@ func capturedString(L *LState, m *pm.MatchData, str string, idx int) string {
 
 }
 
+// strGsubDoReplace copies the text between matches once. Matches come in
+// order and never overlap.
 func strGsubDoReplace(str string, info []replaceInfo) string {
-	offset := 0
-	buf := []byte(str)
-	for _, replace := range info {
-		oldlen := len(buf)
-		b1 := append([]byte(""), buf[0:offset+replace.Indicies[0]]...)
-		b2 := []byte("")
-		index2 := offset + replace.Indicies[1]
-		if index2 <= len(buf) {
-			b2 = append(b2, buf[index2:len(buf)]...)
-		}
-		buf = append(b1, replace.String...)
-		buf = append(buf, b2...)
-		offset += len(buf) - oldlen
+	if len(info) == 0 {
+		return str
 	}
-	return string(buf)
+	var b strings.Builder
+	prev := 0
+	for _, replace := range info {
+		b.WriteString(str[prev:replace.Indicies[0]])
+		b.WriteString(replace.String)
+		prev = replace.Indicies[1]
+	}
+	b.WriteString(str[prev:])
+	return b.String()
 }
 
 func strGsubStr(L *LState, str string, repl string, matches []*pm.MatchData) string {
@@ -267,6 +295,7 @@ func strGsubTable(L *LState, str string, repl *LTable, matches []*pm.MatchData) 
 func strGsubFunc(L *LState, str string, repl *LFunction, matches []*pm.MatchData) string {
 	infoList := make([]replaceInfo, 0, len(matches))
 	for _, match := range matches {
+		checkContext(L)
 		start, end := match.Capture(0), match.Capture(1)
 		L.Push(repl)
 		nargs := 0
@@ -327,10 +356,7 @@ func strGmatchIter(L *LState) int {
 func strGmatch(L *LState) int {
 	str := L.CheckString(1)
 	pattern := L.CheckString(2)
-	mds, err := pm.Find(pattern, []byte(str), 0, -1)
-	if err != nil {
-		L.RaiseError(err.Error())
-	}
+	mds := findPattern(L, pattern, []byte(str), 0, -1)
 	L.Push(L.Get(UpvalueIndex(1)))
 	ud := L.NewUserData()
 	ud.Value = &strMatchData{str, 0, mds}
@@ -363,10 +389,7 @@ func strMatch(L *LState) int {
 		offset = 0
 	}
 
-	mds, err := pm.Find(pattern, unsafeFastStringToReadOnlyBytes(str), offset, 1)
-	if err != nil {
-		L.RaiseError(err.Error())
-	}
+	mds := findPattern(L, pattern, unsafeFastStringToReadOnlyBytes(str), offset, 1)
 	if len(mds) == 0 {
 		L.Push(LNil)
 		return 0
