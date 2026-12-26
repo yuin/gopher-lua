@@ -258,3 +258,26 @@ func TestMergingLoadNilBug(t *testing.T) {
 //		t.Fatalf("expected 1 LOADNIL instruction, found %d", count)
 //	}
 //}
+
+// A parenthesised call assigned to the last parameter used to leave a Go nil in it.
+func TestParenthesizedCallAssignedToLastParameter(t *testing.T) {
+	L := NewState()
+	defer L.Close()
+	if err := L.DoString(`
+		local function one(x) x = (x:gsub("a", "c")) return x end
+		assert(one("a-b") == "c-b")
+		local function std(x) x = (tostring(x)) return x end
+		assert(std(1) == "1")
+		local function two(x, y) y = (x:gsub("a", "c")) return y end
+		assert(two("a") == "c")
+		local o = {}
+		function o:m(x) x = (x:gsub("a", "c")) return x end
+		assert(o:m("a") == "c")
+		local function all(x) x = x:gsub("a", "c") return x end
+		assert(all("a") == "c")
+		local function extra(x) x = select(2, "p", "q", "r") return x end
+		assert(extra(0) == "q")
+	`); err != nil {
+		t.Fatal(err)
+	}
+}
