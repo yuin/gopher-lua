@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -258,3 +259,35 @@ func TestMergingLoadNilBug(t *testing.T) {
 //		t.Fatalf("expected 1 LOADNIL instruction, found %d", count)
 //	}
 //}
+
+func TestConstantsAreShared(t *testing.T) {
+	chunk, err := parse.Parse(strings.NewReader(`return "a", 1, "b", "a", "1", 1.0, 1 + 1, 2`), "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	proto, err := Compile(chunk, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := []LValue{LString("a"), LNumber(1), LString("b"), LString("1"), LNumber(2)}
+	errorIfNotEqual(t, fmt.Sprintf("%#v", expected), fmt.Sprintf("%#v", proto.Constants))
+}
+
+func BenchmarkCompileLargeTable(b *testing.B) {
+	var src strings.Builder
+	src.WriteString("return {")
+	for i := 0; i < 10000; i++ {
+		fmt.Fprintf(&src, "key%d = 'value%d',", i, i)
+	}
+	src.WriteString("}")
+	chunk, err := parse.Parse(strings.NewReader(src.String()), "bench")
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := Compile(chunk, "bench"); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
