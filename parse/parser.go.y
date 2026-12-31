@@ -485,7 +485,7 @@ tableconstructor:
             $$ = &ast.TableExpr{Fields: []*ast.Field{}}
             $$.SetLine($1.Pos.Line)
         } |
-        '{' fieldlist '}' {
+        '{' fieldlist optfieldsep '}' {
             $$ = &ast.TableExpr{Fields: $2}
             $$.SetLine($1.Pos.Line)
         }
@@ -497,10 +497,11 @@ fieldlist:
         } | 
         fieldlist fieldsep field {
             $$ = append($1, $3)
-        } | 
-        fieldlist fieldsep {
-            $$ = $1
         }
+
+optfieldsep:
+        /* empty */ |
+        fieldsep
 
 field:
         TIdent '=' expr {
